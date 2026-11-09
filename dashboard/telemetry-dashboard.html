@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEUSL Quadruped Robot — Live Telemetry</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#071018;--panel:#0c1722;--line:#213243;--text:#e9f1f7;--muted:#8ba1b3;--cyan:#46d6d0;--green:#52d18b;--yellow:#f3ca52;--red:#ff6577;--shadow:0 16px 40px rgba(0,0,0,.26)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,rgba(70,214,208,.08),transparent 28rem),radial-gradient(circle at 95% 10%,rgba(91,168,255,.07),transparent 24rem),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input{font:inherit}.shell{max-width:1540px;margin:auto;padding:24px}.topbar{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:18px}.brand{display:flex;align-items:center;gap:14px}.boticon{width:54px;height:54px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#122536,#0a141e);position:relative;box-shadow:var(--shadow)}.boticon:before,.boticon:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;top:19px;background:var(--cyan);box-shadow:0 0 14px rgba(70,214,208,.9)}.boticon:before{left:13px}.boticon:after{right:13px}.botmouth{position:absolute;left:15px;right:15px;height:8px;bottom:12px;border-bottom:2px solid #9be8e4;border-radius:0 0 50% 50%}h1{font-size:22px;margin:0 0 3px}.subtitle{font-size:13px;color:var(--muted)}.statusrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.pill{padding:8px 11px;border:1px solid var(--line);background:#0b1620;border-radius:999px;font-size:12px;color:var(--muted)}.pill strong{color:var(--text)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5d6a74;margin-right:7px}.dot.ok{background:var(--green);box-shadow:0 0 10px rgba(82,209,139,.8)}.dot.warn{background:var(--yellow)}.grid{display:grid;gap:14px}.control{grid-template-columns:2fr 1fr auto auto auto auto;margin-bottom:14px}.box{background:linear-gradient(180deg,rgba(16,30,43,.96),rgba(10,22,32,.96));border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.field{padding:12px 14px}.label{font-size:10px;text-transform:uppercase;letter-spacing:1.15px;color:var(--muted);margin-bottom:6px}input{width:100%;border:0;outline:0;background:transparent;color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.btn{border:1px solid var(--line);border-radius:14px;background:#102131;color:var(--text);padding:0 16px;cursor:pointer;min-height:58px}.btn.primary{background:linear-gradient(135deg,#12394a,#114044);border-color:#276c70}.summary{grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:14px}.metric{padding:14px 15px;min-height:92px}.metric .value{font-size:25px;font-weight:750;letter-spacing:-.5px;margin-top:5px;white-space:nowrap}.metric .unit{font-size:11px;color:var(--muted);font-weight:500;margin-left:3px}.metric .sub{font-size:10px;color:var(--muted);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sectionTitle{display:flex;align-items:end;justify-content:space-between;margin:24px 2px 10px}.sectionTitle h2{font-size:15px;margin:0}.sectionTitle span{font-size:11px;color:var(--muted)}.legs{grid-template-columns:repeat(2,minmax(0,1fr))}.leg{padding:15px}.leghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.leghead h3{margin:0;font-size:14px}.leghead span{font-size:11px;color:var(--muted)}.motorgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.motor{background:#0a1620;border:1px solid #1d2e3e;border-radius:13px;padding:12px;min-width:0;transition:.2s}.motor.stale{opacity:.55}.motor.warning{border-color:#735c26}.motor.danger{border-color:#743240;box-shadow:inset 0 0 0 1px rgba(255,101,119,.13)}.motorTop{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.motorName{font-size:12px;font-weight:700}.motorId{font-size:10px;color:var(--muted);font-family:ui-monospace,monospace}.pos{font-size:27px;font-weight:780;letter-spacing:-.8px}.pos small{font-size:11px;color:var(--muted);font-weight:500}.raw{font-size:10px;color:var(--muted);margin-top:-2px;margin-bottom:10px}.miniGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mini{font-size:10px;color:var(--muted);min-width:0}.mini b{display:block;color:var(--text);font-size:13px;margin-top:2px;white-space:nowrap}.bar{height:4px;background:#172635;border-radius:99px;margin-top:5px;overflow:hidden}.fill{height:100%;width:0;background:var(--cyan);border-radius:99px;transition:width .25s}.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.chartbox{padding:15px;min-height:280px}.charthead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.charthead h3{font-size:13px;margin:0}.charthead span{font-size:10px;color:var(--muted)}canvas{width:100%;height:225px;display:block}.lower{grid-template-columns:1.2fr .8fr;margin-top:14px}.logbox,.recordbox{padding:15px}.log{height:250px;overflow:auto;background:#07121a;border:1px solid #182838;border-radius:11px;padding:9px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.logline{border-bottom:1px dashed #162635;padding:6px 2px}.logline:last-child{border:0}.logtopic{color:#70c4ff}.logpayload{color:#a8bac7;word-break:break-all}.recordActions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.smallbtn{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#0b1823;color:var(--text);cursor:pointer;font-size:11px}.note{font-size:11px;line-height:1.55;color:var(--muted);background:#09151f;border:1px solid #1b2d3c;border-radius:11px;padding:11px;margin-top:10px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:10px}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}.footer{font-size:10px;color:#607687;text-align:center;padding:22px}@media(max-width:1150px){.summary{grid-template-columns:repeat(4,1fr)}.control{grid-template-columns:1fr 1fr auto auto}.control .recordBtn{display:none}}@media(max-width:820px){.shell{padding:14px}.topbar{align-items:flex-start}.statusrow{display:none}.legs,.charts,.lower{grid-template-columns:1fr}.motorgrid{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}.control{grid-template-columns:1fr 1fr}.btn{min-height:46px}.metric .value{font-size:21px}}
+
+/* ================= IMU VISUALS & 3D CANVAS ================= */
+.imuLayout{grid-template-columns:1.25fr 1.75fr;margin-bottom:14px}
+.imuAttitude{padding:16px;min-height:400px;display:flex;flex-direction:column}
+.imuData{padding:16px}
+.imuHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.imuHeader h3{margin:0;font-size:14px}
+.imuState{font-size:10px;padding:6px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:#09151f}
+.imuState.ok{color:#baf3d3;border-color:#285d43;background:rgba(82,209,139,.08)}
+.imuState.bad{color:#ffabb6;border-color:#71303d;background:rgba(255,101,119,.08)}
+.attitudeGrid{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:stretch;flex:1}
+.attitudeCanvasWrap{background:radial-gradient(circle at 50% 50%,#0e1f2d 0,#061017 100%);border:1px solid #1b2d3c;border-radius:14px;position:relative;overflow:hidden;min-height:300px}
+#threeCanvas{width:100%!important;height:100%!important;display:block}
+.viewOverlay{position:absolute;top:10px;left:12px;font-size:10px;font-family:ui-monospace,monospace;color:#5da4b8;pointer-events:none;background:rgba(6,16,23,.75);padding:4px 8px;border-radius:6px;border:1px solid #162a39}
+.yawDial{background:#07131c;border:1px solid #1b2d3c;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.compass{width:110px;height:110px;border-radius:50%;border:2px solid #2a4254;position:relative;background:radial-gradient(circle,#102332 0,#08131c 66%,#071018 100%);box-shadow:inset 0 0 20px rgba(0,0,0,.45)}
+.compass:before{content:"N";position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--cyan);font-weight:700}
+.compass:after{content:"";position:absolute;left:50%;top:50%;width:3px;height:42px;background:linear-gradient(to top,#6b8293,var(--cyan));border-radius:99px;transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(var(--yaw,0deg));box-shadow:0 0 12px rgba(70,214,208,.6)}
+.compassCenter{position:absolute;width:8px;height:8px;border-radius:50%;background:#d9f8f5;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+.yawValue{font-size:24px;font-weight:780;margin-top:10px}.yawValue small{font-size:11px;color:var(--muted);font-weight:500}
+.imuKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.imuKpi{background:#091620;border:1px solid #1b2d3c;border-radius:12px;padding:12px}
+.imuKpi .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.75px}
+.imuKpi .v{font-size:22px;font-weight:760;margin-top:4px}
+.imuKpi .u{font-size:10px;color:var(--muted);font-weight:500}
+.axisGroup{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.axisCard{background:#091620;border:1px solid #1b2d3c;border-radius:13px;padding:12px}
+.axisCard h4{font-size:11px;margin:0 0 11px;color:#cfe0eb}
+.axisRow{display:grid;grid-template-columns:18px 1fr 72px;gap:8px;align-items:center;margin:9px 0;font-size:11px}
+.axisTag{font-weight:800;color:var(--cyan)}
+.axisTrack{height:7px;background:#172635;border-radius:99px;position:relative;overflow:hidden}
+.axisTrack:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#496174}
+.axisFill{position:absolute;top:0;height:100%;border-radius:99px;background:var(--cyan)}
+.axisValue{text-align:right;font-family:ui-monospace,monospace;color:#d6e3ec}
+.imuCharts{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+.imuCharts .chartbox{min-height:300px}
+.imuCharts canvas{height:235px}
+.imuFoot{font-size:10px;color:var(--muted);margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:1050px){.imuLayout{grid-template-columns:1fr}.attitudeGrid{grid-template-columns:1fr .45fr}}
+@media(max-width:820px){.attitudeGrid,.axisGroup,.imuCharts{grid-template-columns:1fr}.imuKpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar"><div class="brand"><div class="boticon"><span class="botmouth"></span></div><div><h1>12‑DOF Quadruped Robot — Live Telemetry</h1><div class="subtitle">South Eastern University of Sri Lanka • ESP32 + FE‑URT‑1 + 12× STS3215 + MPU‑6050</div></div></div><div class="statusrow"><div class="pill"><span id="mqttDot" class="dot"></span><strong id="mqttState">MQTT disconnected</strong></div><div class="pill">Robot: <strong id="availability">UNKNOWN</strong></div><div class="pill"><span id="imuDot" class="dot"></span>IMU: <strong id="imuTopState">WAITING</strong></div><div class="pill">Last packet: <strong id="lastPacket">—</strong></div></div></div>
+  <div class="grid control"><div class="box field"><div class="label">WebSocket Broker</div><input id="broker" value="wss://broker.hivemq.com:8884/mqtt"></div><div class="box field"><div class="label">Robot Device ID</div><input id="device" value="AUTO" title="Leave AUTO for automatic robot detection or enter an exact ESP32 device ID."></div><button class="btn primary" id="connectBtn">Connect</button><button class="btn" id="disconnectBtn">Disconnect</button><button class="btn" id="autoDetectBtn">Auto Detect</button><button class="btn recordBtn" id="recordQuickBtn">Start recording</button></div>
+  <div class="grid summary">
+    <div class="box metric"><div class="label">Robot Mode</div><div class="value" id="mode">—</div><div class="sub">Current movement state</div></div>
+    <div class="box metric"><div class="label">Motors Online</div><div class="value"><span id="onlineCount">0</span><span class="unit">/ 12</span></div><div class="sub" id="onlineSub">Waiting for telemetry</div></div>
+    <div class="box metric"><div class="label">Avg Bus Voltage</div><div class="value"><span id="avgVoltage">—</span><span class="unit">V</span></div><div class="sub" id="voltageRange">Min — • Max —</div></div>
+    <div class="box metric"><div class="label">Total Current</div><div class="value"><span id="totalCurrent">—</span><span class="unit">A</span></div><div class="sub">Sum of servo feedback</div></div>
+    <div class="box metric"><div class="label">Max Temperature</div><div class="value"><span id="maxTemp">—</span><span class="unit">°C</span></div><div class="sub" id="hotMotor">Hottest motor —</div></div>
+    <div class="box metric"><div class="label">Wi‑Fi RSSI</div><div class="value"><span id="rssi">—</span><span class="unit">dBm</span></div><div class="sub">ESP32 signal strength</div></div>
+    <div class="box metric"><div class="label">Free Heap</div><div class="value"><span id="heap">—</span><span class="unit">kB</span></div><div class="sub">ESP32 available RAM</div></div>
+    <div class="box metric"><div class="label">Uptime</div><div class="value" id="uptime">—</div><div class="sub">Since ESP32 startup</div></div>
+  </div>
+
+  <div class="sectionTitle"><h2>IMU — Body Orientation & Motion</h2><span>MPU‑6050 • live topic: <b id="imuTopicLabel">—</b></span></div>
+  <div class="grid imuLayout">
+    <div class="box imuAttitude">
+      <div class="imuHeader"><h3>3D Quadruped Body Attitude</h3><span class="imuState" id="imuState">Waiting for IMU...</span></div>
+      <div class="attitudeGrid">
+        <div class="attitudeCanvasWrap" id="attitudeCanvasWrap">
+          <canvas id="threeCanvas"></canvas>
+          <div class="viewOverlay">FRONT PERSPECTIVE • 3D POSE</div>
+        </div>
+        <div class="yawDial">
+          <div class="compass" id="compass"><span class="compassCenter"></span></div>
+          <div class="yawValue"><span id="yawValue">—</span><small>°</small></div>
+          <div class="label" style="margin-top:3px">Relative Yaw</div>
+        </div>
+      </div>
+      <div class="imuFoot"><span>Roll: <b id="rollFoot">—°</b></span><span>Pitch: <b id="pitchFoot">—°</b></span><span>Last IMU packet: <b id="imuAge">—</b></span><span>Last good sample age: <b id="imuGoodAge">—</b></span></div>
+    </div>
+
+    <div class="box imuData">
+      <div class="imuHeader"><h3>MPU‑6050 Measurements</h3><span class="imuState" id="imuPacketRate">0 packets</span></div>
+      <div class="imuKpis">
+        <div class="imuKpi"><div class="k">Roll</div><div class="v"><span id="imuRoll">—</span><span class="u"> °</span></div></div>
+        <div class="imuKpi"><div class="k">Pitch</div><div class="v"><span id="imuPitch">—</span><span class="u"> °</span></div></div>
+        <div class="imuKpi"><div class="k">Yaw</div><div class="v"><span id="imuYaw">—</span><span class="u"> °</span></div></div>
+        <div class="imuKpi"><div class="k">Acceleration |a|</div><div class="v"><span id="imuAccelMag">—</span><span class="u"> g</span></div></div>
+        <div class="imuKpi"><div class="k">Gyro |ω|</div><div class="v"><span id="imuGyroMag">—</span><span class="u"> °/s</span></div></div>
+        <div class="imuKpi"><div class="k">IMU Temperature</div><div class="v"><span id="imuTemp">—</span><span class="u"> °C</span></div></div><div class="imuKpi"><div class="k">Read Failures</div><div class="v"><span id="imuFailures">0</span></div></div><div class="imuKpi"><div class="k">Auto Recoveries</div><div class="v"><span id="imuRecoveries">0</span></div></div>
+      </div>
+      <div class="axisGroup">
+        <div class="axisCard">
+          <h4>Linear Acceleration</h4>
+          <div class="axisRow"><span class="axisTag">X</span><div class="axisTrack"><div class="axisFill" id="axBar"></div></div><span class="axisValue" id="axVal">— g</span></div>
+          <div class="axisRow"><span class="axisTag">Y</span><div class="axisTrack"><div class="axisFill" id="ayBar"></div></div><span class="axisValue" id="ayVal">— g</span></div>
+          <div class="axisRow"><span class="axisTag">Z</span><div class="axisTrack"><div class="axisFill" id="azBar"></div></div><span class="axisValue" id="azVal">— g</span></div>
+        </div>
+        <div class="axisCard">
+          <h4>Angular Velocity</h4>
+          <div class="axisRow"><span class="axisTag">X</span><div class="axisTrack"><div class="axisFill" id="gxBar"></div></div><span class="axisValue" id="gxVal">— °/s</span></div>
+          <div class="axisRow"><span class="axisTag">Y</span><div class="axisTrack"><div class="axisFill" id="gyBar"></div></div><span class="axisValue" id="gyVal">— °/s</span></div>
+          <div class="axisRow"><span class="axisTag">Z</span><div class="axisTrack"><div class="axisFill" id="gzBar"></div></div><span class="axisValue" id="gzVal">— °/s</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid imuCharts">
+    <div class="box chartbox"><div class="charthead"><h3>Body Orientation History</h3><span>Roll • Pitch • Yaw (°)</span></div><canvas id="orientationHistory"></canvas></div>
+    <div class="box chartbox"><div class="charthead"><h3>Acceleration History</h3><span>Ax • Ay • Az (g)</span></div><canvas id="accelHistory"></canvas></div>
+    <div class="box chartbox"><div class="charthead"><h3>Gyroscope History</h3><span>Gx • Gy • Gz (°/s)</span></div><canvas id="gyroHistory"></canvas></div>
+    <div class="box chartbox"><div class="charthead"><h3>IMU Motion & Temperature</h3><span>|a| (g) • temperature (°C)</span></div><canvas id="imuHealthHistory"></canvas></div>
+  </div>
+
+  <div class="sectionTitle"><h2>Actuator Health & Feedback</h2><span>Freshness timeout: 5 s • Position is actual servo feedback</span></div><div class="grid legs" id="legs"></div>
+  <div class="sectionTitle"><h2>Real‑Time Graphs</h2><span>Latest value from each STS3215</span></div>
+  <div class="grid charts"><div class="box chartbox"><div class="charthead"><h3>Motor Position</h3><span>degrees • 0–360°</span></div><canvas id="positionChart"></canvas></div><div class="box chartbox"><div class="charthead"><h3>Motor Current</h3><span>amperes</span></div><canvas id="currentChart"></canvas></div><div class="box chartbox"><div class="charthead"><h3>Motor Temperature</h3><span>°C</span></div><canvas id="tempChart"></canvas></div><div class="box chartbox"><div class="charthead"><h3>Servo Bus Voltage</h3><span>volts</span></div><canvas id="voltageChart"></canvas></div></div>
+  <div class="grid lower"><div class="box logbox"><div class="charthead"><h3>Live MQTT Stream</h3><span id="subTopic">—</span></div><div class="log" id="log"></div></div><div class="box recordbox"><div class="charthead"><h3>Experiment Data Logger</h3><span id="recordState">Not recording</span></div><div class="recordActions"><button class="smallbtn" id="recordBtn">Start recording</button><button class="smallbtn" id="exportBtn">Export CSV</button><button class="smallbtn" id="clearBtn">Clear log</button></div><div class="note">MQTT subscription: <b id="topicNote" style="color:#d9e6ef"></b><br>Motor payloads are recorded with timestamp, motor ID, physical joint, position, command, error, speed, load, voltage, temperature, current and moving state.</div><div class="legend"><span><i style="background:var(--green)"></i>normal</span><span><i style="background:var(--yellow)"></i>warning</span><span><i style="background:var(--red)"></i>critical/stale</span></div><div class="note">Suggested display warnings: temperature ≥55°C = warning, ≥65°C = critical; servo current ≥1.5 A = warning, ≥2.5 A = critical. These are dashboard indicators only and do not command the robot.</div></div></div>
+  <div class="footer">Telemetry dashboard • Browser connects by MQTT over WebSocket; ESP32 may continue publishing by MQTT TCP.</div>
+</div>
+
+<script>
+/* ================= 3D QUADRUPED ROBOT VISUALIZATION ================= */
+let threeScene, threeCamera, threeRenderer, robotGroup;
+const targetEuler = { roll: 0, pitch: 0, yaw: 0 };
+
+function init3D() {
+  const canvas = document.getElementById("threeCanvas");
+  const wrap = document.getElementById("attitudeCanvasWrap");
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+
+  threeScene = new THREE.Scene();
+  threeCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+  // Positioned directly facing the robot front with slight elevation and dynamic angle
+  threeCamera.position.set(0, 5.2, 13.8);
+  threeCamera.lookAt(0, 0.4, 0);
+
+  threeRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  threeRenderer.setPixelRatio(window.devicePixelRatio || 1);
+  threeRenderer.setSize(w, h);
+  threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  // Professional robotics studio lighting
+  const ambient = new THREE.AmbientLight(0xdcf0ff, 0.85);
+  threeScene.add(ambient);
+
+  const mainSpot = new THREE.DirectionalLight(0xffffff, 1.3);
+  mainSpot.position.set(6, 12, 8);
+  threeScene.add(mainSpot);
+
+  const rimLight = new THREE.DirectionalLight(0x46d6d0, 1.4);
+  rimLight.position.set(-8, 6, -10);
+  threeScene.add(rimLight);
+
+  // Robotics reference ground grid
+  const grid = new THREE.GridHelper(18, 18, 0x22485f, 0x112330);
+  grid.position.y = -3.2;
+  threeScene.add(grid);
+
+  // Build the complete Quadruped Assembly Group
+  robotGroup = new THREE.Group();
+
+  // Color & material palettes
+  const chassisMat = new THREE.MeshStandardMaterial({ color: 0x1a2b38, roughness: 0.35, metalness: 0.85 });
+  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x0f1821, roughness: 0.6, metalness: 0.4 });
+  const servoMat = new THREE.MeshStandardMaterial({ color: 0x11161d, roughness: 0.5, metalness: 0.7 });
+  const limbMat = new THREE.MeshStandardMaterial({ color: 0x2e4453, roughness: 0.4, metalness: 0.8 });
+  const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x46d6d0 });
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x050709, roughness: 0.95 });
+
+  // 1. Central Body Chassis (Front is towards +Z)
+  const bodyGeo = new THREE.BoxGeometry(3.2, 1.1, 6.2);
+  const bodyMesh = new THREE.Mesh(bodyGeo, chassisMat);
+  robotGroup.add(bodyMesh);
+
+  // Body Top Plate / Deck
+  const deckGeo = new THREE.BoxGeometry(2.7, 0.2, 5.6);
+  const deckMesh = new THREE.Mesh(deckGeo, carbonMat);
+  deckMesh.position.y = 0.65;
+  robotGroup.add(deckMesh);
+
+  // Electronics / Battery Pack housing on top
+  const packGeo = new THREE.BoxGeometry(2.0, 0.4, 3.2);
+  const packMesh = new THREE.Mesh(packGeo, servoMat);
+  packMesh.position.set(0, 0.9, -0.3);
+  robotGroup.add(packMesh);
+
+  // Front Head / Sensor Module with Twin Visor Eyes (+Z)
+  const headGeo = new THREE.BoxGeometry(1.8, 0.8, 1.2);
+  const headMesh = new THREE.Mesh(headGeo, carbonMat);
+  headMesh.position.set(0, 0.15, 3.4);
+  robotGroup.add(headMesh);
+
+  const eyeGeo = new THREE.BoxGeometry(0.5, 0.14, 0.08);
+  const leftEye = new THREE.Mesh(eyeGeo, cyanGlowMat);
+  leftEye.position.set(-0.5, 0.2, 4.02);
+  robotGroup.add(leftEye);
+
+  const rightEye = new THREE.Mesh(eyeGeo, cyanGlowMat);
+  rightEye.position.set(0.5, 0.2, 4.02);
+  robotGroup.add(rightEye);
+
+  // Orientation Axis Cross on Top Deck
+  const axisX = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8), new THREE.MeshBasicMaterial({ color: 0xff4d5e }));
+  axisX.rotation.z = Math.PI / 2;
+  axisX.position.set(0, 1.2, -0.3);
+  robotGroup.add(axisX);
+
+  const axisZ = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2), new THREE.MeshBasicMaterial({ color: 0x46d6d0 }));
+  axisZ.rotation.x = Math.PI / 2;
+  axisZ.position.set(0, 1.2, 0.5);
+  robotGroup.add(axisZ);
+
+  // 2. Leg Generator Function (Creates 3-DOF articulated quadruped leg)
+  function createLeg(xSide, zSide) {
+    const legGroup = new THREE.Group();
+    const hipX = xSide * 1.8;
+    const hipZ = zSide * 2.5;
+
+    // Shoulder / Hip Motor
+    const hipServo = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.75, 18), servoMat);
+    hipServo.rotation.x = Math.PI / 2;
+    hipServo.position.set(hipX, 0, hipZ);
+    legGroup.add(hipServo);
+
+    // Hip accent ring
+    const hipRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 20), cyanGlowMat);
+    hipRing.rotation.y = Math.PI / 2;
+    hipRing.position.set(hipX + (xSide * 0.4), 0, hipZ);
+    legGroup.add(hipRing);
+
+    // Upper Leg (Femur)
+    const femurLen = 2.4;
+    const femurGroup = new THREE.Group();
+    femurGroup.position.set(hipX + (xSide * 0.35), 0, hipZ);
+    femurGroup.rotation.z = xSide * -0.42; // stance splay
+    femurGroup.rotation.x = -0.25; // stance forward/back
+
+    const femurMesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, femurLen, 0.45), limbMat);
+    femurMesh.position.y = -femurLen / 2;
+    femurGroup.add(femurMesh);
+
+    // Knee Servo Joint
+    const kneeServo = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.55, 16), servoMat);
+    kneeServo.rotation.z = Math.PI / 2;
+    kneeServo.position.y = -femurLen;
+    femurGroup.add(kneeServo);
+
+    // Lower Leg (Tibia)
+    const tibiaLen = 2.7;
+    const tibiaGroup = new THREE.Group();
+    tibiaGroup.position.set(0, -femurLen, 0);
+    tibiaGroup.rotation.x = 0.65; // bent knee stance
+
+    const tibiaMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, tibiaLen, 0.32), carbonMat);
+    tibiaMesh.position.y = -tibiaLen / 2;
+    tibiaGroup.add(tibiaMesh);
+
+    // Rubber Spherical Foot Pad
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), footMat);
+    foot.position.y = -tibiaLen;
+    tibiaGroup.add(foot);
+
+    femurGroup.add(tibiaGroup);
+    legGroup.add(femurGroup);
+    return legGroup;
+  }
+
+  // Add 4 legs: Front Right (+X, +Z), Front Left (-X, +Z), Back Right (+X, -Z), Back Left (-X, -Z)
+  robotGroup.add(createLeg(1, 1));
+  robotGroup.add(createLeg(-1, 1));
+  robotGroup.add(createLeg(1, -1));
+  robotGroup.add(createLeg(-1, -1));
+
+  threeScene.add(robotGroup);
+
+  // Animation Loop
+  function animate() {
+    requestAnimationFrame(animate);
+
+    if (robotGroup) {
+      // Smooth interpolation (slerp damping) toward live MPU-6050 angles
+      robotGroup.rotation.z += (targetEuler.roll - robotGroup.rotation.z) * 0.22;
+      robotGroup.rotation.x += (targetEuler.pitch - robotGroup.rotation.x) * 0.22;
+      robotGroup.rotation.y += (targetEuler.yaw - robotGroup.rotation.y) * 0.22;
+    }
+
+    threeRenderer.render(threeScene, threeCamera);
+  }
+  animate();
+}
+
+function resize3D() {
+  const wrap = document.getElementById("attitudeCanvasWrap");
+  if (!wrap || !threeRenderer || !threeCamera) return;
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  if (w < 10 || h < 10) return;
+  threeCamera.aspect = w / h;
+  threeCamera.updateProjectionMatrix();
+  threeRenderer.setSize(w, h);
+}
+
+/* ================= ORIGINAL TELEMETRY & DATA LOGIC ================= */
+const motorMeta={1:{leg:"Front Right",joint:"Lower",short:"FR Lower"},2:{leg:"Front Right",joint:"Upper",short:"FR Upper"},3:{leg:"Front Right",joint:"Hip",short:"FR Hip"},4:{leg:"Back Left",joint:"Hip",short:"BL Hip"},5:{leg:"Back Left",joint:"Lower",short:"BL Lower"},6:{leg:"Back Left",joint:"Upper",short:"BL Upper"},7:{leg:"Back Right",joint:"Upper",short:"BR Upper"},8:{leg:"Back Right",joint:"Lower",short:"BR Lower"},9:{leg:"Back Right",joint:"Hip",short:"BR Hip"},10:{leg:"Front Left",joint:"Hip",short:"FL Hip"},11:{leg:"Front Left",joint:"Upper",short:"FL Upper"},12:{leg:"Front Left",joint:"Lower",short:"FL Lower"}};
+const legOrder=[["Front Right",[3,2,1]],["Front Left",[10,11,12]],["Back Right",[9,7,8]],["Back Left",[4,6,5]]];
+const motors={};for(let i=1;i<=12;i++)motors[i]={id:i,lastSeen:0,online:0};
+let robotStatus={},imuData={online:0,lastSeen:0},client=null,recording=false,records=[],lastAnyMessage=0;
+let imuPacketCount=0;
+const IMU_HISTORY_MAX=160;
+const imuHistory={t:[],roll:[],pitch:[],yaw:[],ax:[],ay:[],az:[],gx:[],gy:[],gz:[],amag:[],temp:[]};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}function fmt(v,d=1){const n=Number(v);return Number.isFinite(n)?n.toFixed(d):"—";}function pct(v,min,max){let x=(Number(v)-min)/(max-min)*100;return Math.max(0,Math.min(100,Number.isFinite(x)?x:0));}function freshness(m){return Date.now()-m.lastSeen<5000;}function uptimeText(ms){const s=Math.floor(Number(ms||0)/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return h>0?`${h}h ${m}m`:m>0?`${m}m ${sec}s`:`${sec}s`;}function setText(id,v){document.getElementById(id).textContent=v;}
+function buildMotors(){const root=document.getElementById("legs");root.innerHTML="";for(const [leg,ids] of legOrder){const wrap=document.createElement("div");wrap.className="box leg";wrap.innerHTML=`<div class="leghead"><h3>${leg}</h3><span>3 DOF</span></div><div class="motorgrid">${ids.map(id=>motorCard(id)).join("")}</div>`;root.appendChild(wrap);}}
+function motorCard(id){const m=motorMeta[id];return `<div class="motor stale" id="motor-${id}"><div class="motorTop"><div class="motorName">${m.joint}</div><div class="motorId">ID ${id}</div></div><div class="pos"><span id="pos-${id}">—</span><small>°</small></div><div class="raw">raw <span id="raw-${id}">—</span> • error <span id="err-${id}">—</span></div><div class="miniGrid"><div class="mini">Voltage<b><span id="volt-${id}">—</span> V</b><div class="bar"><div class="fill" id="vbar-${id}"></div></div></div><div class="mini">Current<b><span id="amp-${id}">—</span> A</b><div class="bar"><div class="fill" id="abar-${id}"></div></div></div><div class="mini">Temperature<b><span id="temp-${id}">—</span> °C</b><div class="bar"><div class="fill" id="tbar-${id}"></div></div></div><div class="mini">Load<b><span id="load-${id}">—</span> %</b><div class="bar"><div class="fill" id="lbar-${id}"></div></div></div></div><div class="raw" style="margin:10px 0 0">speed <span id="speed-${id}">—</span> • <span id="moving-${id}">—</span></div></div>`;}buildMotors();
+function renderMotor(id){const m=motors[id],card=document.getElementById(`motor-${id}`),fresh=freshness(m)&&Number(m.online)!==0;card.classList.toggle("stale",!fresh);const temp=Number(m.temperature_c),amp=Number(m.current_a);card.classList.toggle("warning",fresh&&((temp>=55&&temp<65)||(amp>=1.5&&amp<2.5)));card.classList.toggle("danger",fresh&&(temp>=65||amp>=2.5));setText(`pos-${id}`,fmt(m.position_deg,1));setText(`raw-${id}`,m.position_raw??"—");setText(`err-${id}`,m.position_error_raw??"—");setText(`volt-${id}`,fmt(m.voltage_v,2));setText(`amp-${id}`,fmt(m.current_a,3));setText(`temp-${id}`,m.temperature_c??"—");setText(`load-${id}`,fmt(m.load_percent,1));setText(`speed-${id}`,m.speed_raw??"—");setText(`moving-${id}`,m.moving==1?"MOVING":"IDLE");document.getElementById(`vbar-${id}`).style.width=pct(m.voltage_v,6,11)+"%";document.getElementById(`abar-${id}`).style.width=pct(m.current_a,0,3)+"%";document.getElementById(`tbar-${id}`).style.width=pct(m.temperature_c,20,75)+"%";document.getElementById(`lbar-${id}`).style.width=pct(m.load_percent,0,100)+"%";}
+function deriveSummary(){const fresh=Object.values(motors).filter(m=>freshness(m)&&Number(m.online)!==0);setText("onlineCount",fresh.length);setText("onlineSub",fresh.length===12?"All actuators responding":`${12-fresh.length} motor(s) missing/stale`);if(fresh.length){const volts=fresh.map(m=>Number(m.voltage_v)).filter(Number.isFinite),amps=fresh.map(m=>Number(m.current_a)).filter(Number.isFinite),temps=fresh.map(m=>({id:m.id,t:Number(m.temperature_c)})).filter(x=>Number.isFinite(x.t));if(volts.length){setText("avgVoltage",fmt(volts.reduce((a,b)=>a+b,0)/volts.length,2));setText("voltageRange",`Min ${fmt(Math.min(...volts),2)} V • Max ${fmt(Math.max(...volts),2)} V`);}if(amps.length)setText("totalCurrent",fmt(amps.reduce((a,b)=>a+b,0),3));if(temps.length){const hot=temps.reduce((a,b)=>a.t>b.t?a:b);setText("maxTemp",fmt(hot.t,0));setText("hotMotor",`Hottest: ${motorMeta[hot.id].short} • ID ${hot.id}`);}}if(robotStatus.mode!==undefined)setText("mode",robotStatus.mode);if(robotStatus.wifi_rssi_dbm!==undefined)setText("rssi",robotStatus.wifi_rssi_dbm);if(robotStatus.free_heap!==undefined)setText("heap",fmt(robotStatus.free_heap/1024,0));if(robotStatus.uptime_ms!==undefined)setText("uptime",uptimeText(robotStatus.uptime_ms));}
+function addLog(topic,payload){const log=document.getElementById("log"),div=document.createElement("div");div.className="logline";div.innerHTML=`<div><span style="color:#607687">${new Date().toLocaleTimeString()}</span> <span class="logtopic">${esc(topic)}</span></div><div class="logpayload">${esc(payload)}</div>`;log.prepend(div);while(log.children.length>35)log.removeChild(log.lastChild);}
+function recordMotor(m){if(!recording)return;records.push({pc_time:new Date().toISOString(),robot_ms:m.ts_ms??"",record_type:"motor",motor_id:m.id,joint:motorMeta[m.id].short,online:m.online??"",position_raw:m.position_raw??"",position_deg:m.position_deg??"",command_raw:m.command_raw??"",position_error_raw:m.position_error_raw??"",speed_raw:m.speed_raw??"",load_raw:m.load_raw??"",load_percent:m.load_percent??"",voltage_raw:m.voltage_raw??"",voltage_v:m.voltage_v??"",temperature_c:m.temperature_c??"",current_raw:m.current_raw??"",current_a:m.current_a??"",moving:m.moving??"",roll_deg:"",pitch_deg:"",yaw_deg:"",ax_g:"",ay_g:"",az_g:"",accel_mag_g:"",gx_dps:"",gy_dps:"",gz_dps:"",imu_read_failures:"",imu_recovery_count:"",imu_last_good_age_ms:""});setText("recordState",`Recording • ${records.length} rows`);}
+function exportCSV(){if(!records.length){alert("No recorded telemetry yet. Press Start recording first.");return;}const keys=Object.keys(records[0]),csv=[keys.join(","),...records.map(r=>keys.map(k=>`"${String(r[k]).replaceAll('"','""')}"`).join(","))].join("\n"),blob=new Blob([csv],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`quadruped_telemetry_${new Date().toISOString().replace(/[:.]/g,"-")}.csv`;a.click();URL.revokeObjectURL(a.href);}
+function toggleRecording(){recording=!recording;const t=recording?"Stop recording":"Start recording";setText("recordState",recording?`Recording • ${records.length} rows`:"Not recording");document.getElementById("recordBtn").textContent=t;document.getElementById("recordQuickBtn").textContent=t;}
+const MQTT_ROOT="seusl/quadruped";
+let lockedDeviceId="";
+function requestedDeviceId(){const v=document.getElementById("device").value.trim();return (!v||v.toUpperCase()==="AUTO")?"":v;}
+function activeDeviceId(){return lockedDeviceId||requestedDeviceId();}
+function baseTopic(){const id=activeDeviceId();return id?`${MQTT_ROOT}/${id}`:`${MQTT_ROOT}/+`;}
+function subscriptionTopic(){const id=requestedDeviceId();return id?`${MQTT_ROOT}/${id}/#`:`${MQTT_ROOT}/+/#`;}
+function updateTopicText(){const id=activeDeviceId();const t=id?`${MQTT_ROOT}/${id}/#`:`${MQTT_ROOT}/+/# (AUTO)`;setText("subTopic",t);setText("topicNote",t);setText("imuTopicLabel",id?`${MQTT_ROOT}/${id}/imu`:`${MQTT_ROOT}/+/imu (AUTO)`);}
+function lockRobotDevice(id){if(!id)return;lockedDeviceId=id;document.getElementById("device").value=id;updateTopicText();addLog("SYSTEM","Robot auto-detected and locked: "+id);}
+updateTopicText();document.getElementById("device").addEventListener("input",()=>{lockedDeviceId="";updateTopicText();});
+
+function signedAxisBar(id,value,limit){
+  const el=document.getElementById(id),v=Math.max(-limit,Math.min(limit,Number(value)||0));
+  const p=Math.abs(v)/limit*50;
+  if(v>=0){el.style.left="50%";el.style.width=p+"%";}
+  else{el.style.left=(50-p)+"%";el.style.width=p+"%";}
+}
+function imuFresh(){return imuData.lastSeen && (Date.now()-imuData.lastSeen<2500) && Number(imuData.online)!==0;}
+function renderIMU(){
+  const fresh=imuFresh(),state=document.getElementById("imuState"),dot=document.getElementById("imuDot");
+  state.textContent=fresh?"IMU ONLINE":"IMU STALE / OFFLINE";state.className="imuState "+(fresh?"ok":"bad");
+  setText("imuTopState",fresh?"ONLINE":"OFFLINE");dot.className="dot "+(fresh?"ok":"bad");
+  if(!imuData.lastSeen)return;
+  const r=Number(imuData.roll_deg)||0,p=Number(imuData.pitch_deg)||0,y=Number(imuData.yaw_deg)||0;
+  const ax=Number(imuData.ax_g)||0,ay=Number(imuData.ay_g)||0,az=Number(imuData.az_g)||0;
+  const gx=Number(imuData.gx_dps)||0,gy=Number(imuData.gy_dps)||0,gz=Number(imuData.gz_dps)||0;
+  const amag=Number.isFinite(Number(imuData.accel_mag_g))?Number(imuData.accel_mag_g):Math.hypot(ax,ay,az);
+  const gmag=Math.hypot(gx,gy,gz);
+  setText("imuRoll",fmt(r,1));setText("imuPitch",fmt(p,1));setText("imuYaw",fmt(y,1));
+  setText("rollFoot",fmt(r,1)+"°");setText("pitchFoot",fmt(p,1)+"°");setText("yawValue",fmt(y,1));
+  setText("imuAccelMag",fmt(amag,3));setText("imuGyroMag",fmt(gmag,2));setText("imuTemp",fmt(imuData.temperature_c,1));setText("imuFailures",imuData.read_failures??0);setText("imuRecoveries",imuData.recovery_count??0);setText("imuGoodAge",imuData.last_good_age_ms!==undefined?(Number(imuData.last_good_age_ms)/1000).toFixed(1)+" s":"—");
+  setText("axVal",fmt(ax,3)+" g");setText("ayVal",fmt(ay,3)+" g");setText("azVal",fmt(az,3)+" g");
+  setText("gxVal",fmt(gx,2)+" °/s");setText("gyVal",fmt(gy,2)+" °/s");setText("gzVal",fmt(gz,2)+" °/s");
+  signedAxisBar("axBar",ax,2);signedAxisBar("ayBar",ay,2);signedAxisBar("azBar",az,2);
+  signedAxisBar("gxBar",gx,250);signedAxisBar("gyBar",gy,250);signedAxisBar("gzBar",gz,250);
+  document.getElementById("compass").style.setProperty("--yaw",y+"deg");
+  setText("imuAge",Math.max(0,(Date.now()-imuData.lastSeen)/1000).toFixed(1)+" s ago");
+  setText("imuPacketRate",imuPacketCount+" packets");
+
+  // Update target rotation for the 3D Quadruped Model (degrees converted to radians)
+  targetEuler.roll = -(r * Math.PI / 180);
+  targetEuler.pitch = (p * Math.PI / 180);
+  targetEuler.yaw = -(y * Math.PI / 180);
+}
+
+function pushIMUHistory(d){
+  const vals={
+    t:Date.now(),roll:Number(d.roll_deg)||0,pitch:Number(d.pitch_deg)||0,yaw:Number(d.yaw_deg)||0,
+    ax:Number(d.ax_g)||0,ay:Number(d.ay_g)||0,az:Number(d.az_g)||0,
+    gx:Number(d.gx_dps)||0,gy:Number(d.gy_dps)||0,gz:Number(d.gz_dps)||0,
+    amag:Number.isFinite(Number(d.accel_mag_g))?Number(d.accel_mag_g):Math.hypot(Number(d.ax_g)||0,Number(d.ay_g)||0,Number(d.az_g)||0),
+    temp:Number(d.temperature_c)||0
+  };
+  for(const k of Object.keys(vals)){imuHistory[k].push(vals[k]);if(imuHistory[k].length>IMU_HISTORY_MAX)imuHistory[k].shift();}
+}
+function drawLineHistory(canvasId,series,opt={}){
+  const c=document.getElementById(canvasId),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(w<2||h<2)return;
+  c.width=w*dpr;c.height=h*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+  const pad={l:43,r:12,t:16,b:29},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+  let all=[];series.forEach(s=>all=all.concat(s.data.filter(Number.isFinite)));
+  let min=opt.min!==undefined?opt.min:(all.length?Math.min(...all):-1),max=opt.max!==undefined?opt.max:(all.length?Math.max(...all):1);
+  if(max-min<0.001){max+=1;min-=1;}const extra=(max-min)*.12;min-=extra;max+=extra;
+  x.strokeStyle="#213243";x.lineWidth=1;x.fillStyle="#70889a";x.font="9px system-ui";
+  for(let j=0;j<=4;j++){const yy=pad.t+ch*j/4;x.beginPath();x.moveTo(pad.l,yy);x.lineTo(w-pad.r,yy);x.stroke();const vv=max-(max-min)*j/4;x.fillText(vv.toFixed(opt.decimals??1),3,yy+3);}
+  const n=Math.max(2,...series.map(s=>s.data.length));
+  series.forEach(s=>{x.strokeStyle=s.color;x.lineWidth=1.8;x.beginPath();s.data.forEach((v,i)=>{if(!Number.isFinite(v))return;const xx=pad.l+(i/Math.max(1,n-1))*cw,yy=pad.t+(max-v)/(max-min)*ch;if(i===0)x.moveTo(xx,yy);else x.lineTo(xx,yy);});x.stroke();});
+  let lx=pad.l;series.forEach(s=>{x.fillStyle=s.color;x.fillRect(lx,pad.t-11,9,3);x.fillStyle="#9eb0bd";x.fillText(s.name,lx+13,pad.t-7);lx+=56;});
+  x.fillStyle="#607687";x.fillText("← older",pad.l,h-9);x.textAlign="right";x.fillText("latest →",w-pad.r,h-9);x.textAlign="left";
+}
+function redrawIMUCharts(){
+  drawLineHistory("orientationHistory",[
+    {name:"Roll",data:imuHistory.roll,color:"#46d6d0"},{name:"Pitch",data:imuHistory.pitch,color:"#f3ca52"},{name:"Yaw",data:imuHistory.yaw,color:"#b194ff"}
+  ],{decimals:0});
+  drawLineHistory("accelHistory",[
+    {name:"Ax",data:imuHistory.ax,color:"#5ba8ff"},{name:"Ay",data:imuHistory.ay,color:"#52d18b"},{name:"Az",data:imuHistory.az,color:"#ff9b57"}
+  ],{decimals:2});
+  drawLineHistory("gyroHistory",[
+    {name:"Gx",data:imuHistory.gx,color:"#5ba8ff"},{name:"Gy",data:imuHistory.gy,color:"#52d18b"},{name:"Gz",data:imuHistory.gz,color:"#ff6577"}
+  ],{decimals:1});
+  drawLineHistory("imuHealthHistory",[
+    {name:"|a|",data:imuHistory.amag,color:"#46d6d0"},{name:"Temp",data:imuHistory.temp,color:"#ff9b57"}
+  ],{decimals:1});
+}
+function recordIMU(d){
+  if(!recording)return;
+  records.push({
+    pc_time:new Date().toISOString(),robot_ms:d.ts_ms??"",record_type:"imu",motor_id:"",joint:"",
+    online:d.online??"",position_raw:"",position_deg:"",command_raw:"",position_error_raw:"",speed_raw:"",
+    load_raw:"",load_percent:"",voltage_raw:"",voltage_v:"",
+    temperature_c:d.temperature_c??"",current_raw:"",current_a:"",moving:"",
+    roll_deg:d.roll_deg??"",pitch_deg:d.pitch_deg??"",yaw_deg:d.yaw_deg??"",
+    ax_g:d.ax_g??"",ay_g:d.ay_g??"",az_g:d.az_g??"",accel_mag_g:d.accel_mag_g??"",
+    gx_dps:d.gx_dps??"",gy_dps:d.gy_dps??"",gz_dps:d.gz_dps??"",
+    imu_read_failures:d.read_failures??"",imu_recovery_count:d.recovery_count??"",imu_last_good_age_ms:d.last_good_age_ms??""
+  });
+  setText("recordState",`Recording • ${records.length} rows`);
+}
+
+function topicDeviceId(topic){const p=topic.split("/");if(p.length<4||p[0]!=="seusl"||p[1]!=="quadruped")return "";return p[2];}
+function looksLikeOurRobotMessage(topic,text){
+  if(/\/availability$/.test(topic))return false;
+  try{const d=JSON.parse(text);if(/\/robot\/status$/.test(topic))return(d.motors_online!==undefined||d.mode!==undefined||d.device_id!==undefined);if(/\/imu$/.test(topic))return(d.online!==undefined&&(d.ax_g!==undefined||d.read_failures!==undefined));if(/\/motor\/\d+$/.test(topic))return(d.id!==undefined&&d.position_raw!==undefined);}catch(e){}
+  return false;
+}
+function connectMQTT(){
+  if(typeof mqtt==="undefined"){alert("MQTT.js did not load. Check the laptop Internet connection.");return;}
+  if(client){try{client.end(true)}catch(e){}}
+  lockedDeviceId="";const manual=requestedDeviceId();if(manual)lockedDeviceId=manual;
+  const url=document.getElementById("broker").value.trim(),topic=subscriptionTopic();updateTopicText();
+  setText("mqttState","Connecting…");document.getElementById("mqttDot").className="dot warn";
+  client=mqtt.connect(url,{clientId:"SEUSL_Dashboard_"+Math.random().toString(16).slice(2,10),clean:true,connectTimeout:10000,reconnectPeriod:2000,keepalive:30});
+  client.on("connect",()=>{setText("mqttState","MQTT connected");document.getElementById("mqttDot").className="dot ok";client.subscribe(topic,{qos:0},err=>{if(err)addLog("SYSTEM","Subscription error: "+err.message);else addLog("SYSTEM","Subscribed to "+topic+(manual?"":" — waiting to auto-detect robot"));});});
+  client.on("reconnect",()=>{setText("mqttState","Reconnecting…");document.getElementById("mqttDot").className="dot warn";});
+  client.on("close",()=>{setText("mqttState","MQTT disconnected");document.getElementById("mqttDot").className="dot";});
+  client.on("error",err=>addLog("SYSTEM","MQTT error: "+err.message));
+  client.on("message",(topic,buf)=>{
+    const text=buf.toString(),incomingId=topicDeviceId(topic);if(!incomingId)return;
+    if(!lockedDeviceId){if(!looksLikeOurRobotMessage(topic,text))return;lockRobotDevice(incomingId);}
+    if(incomingId!==lockedDeviceId)return;
+    lastAnyMessage=Date.now();setText("lastPacket",new Date().toLocaleTimeString());addLog(topic,text);const base=`${MQTT_ROOT}/${lockedDeviceId}`;
+    if(topic===base+"/availability"){setText("availability",text.trim().toUpperCase());return;}
+    if(topic===base+"/robot/status"){try{robotStatus=JSON.parse(text);deriveSummary();if(robotStatus.imu_read_failures!==undefined)setText("imuFailures",robotStatus.imu_read_failures);if(robotStatus.imu_recovery_count!==undefined)setText("imuRecoveries",robotStatus.imu_recovery_count);}catch(e){}return;}
+    if(topic===base+"/imu"){
+      try{const d=JSON.parse(text);imuData={...imuData,...d,lastSeen:Date.now()};imuPacketCount++;if(Number(d.online)!==0&&d.ax_g!==undefined)pushIMUHistory(imuData);renderIMU();redrawIMUCharts();recordIMU(imuData);}catch(e){addLog("SYSTEM","Invalid IMU JSON payload");}
+      return;
+    }
+    const match=topic.match(/\/motor\/(\d+)$/);if(match){const id=Number(match[1]);if(id<1||id>12)return;try{const d=JSON.parse(text);motors[id]={...motors[id],...d,id,lastSeen:Date.now()};renderMotor(id);recordMotor(motors[id]);deriveSummary();redrawCharts();}catch(e){addLog("SYSTEM","Invalid JSON for motor "+id);}}
+  });
+}
+function disconnectMQTT(){if(client){client.end(true);client=null;}setText("mqttState","MQTT disconnected");document.getElementById("mqttDot").className="dot";}
+document.getElementById("connectBtn").onclick=connectMQTT;document.getElementById("disconnectBtn").onclick=disconnectMQTT;document.getElementById("autoDetectBtn").onclick=()=>{document.getElementById("device").value="AUTO";lockedDeviceId="";updateTopicText();connectMQTT();};document.getElementById("recordBtn").onclick=toggleRecording;document.getElementById("recordQuickBtn").onclick=toggleRecording;document.getElementById("exportBtn").onclick=exportCSV;document.getElementById("clearBtn").onclick=()=>{records=[];document.getElementById("log").innerHTML="";setText("recordState",recording?"Recording • 0 rows":"Not recording");};
+function drawBars(canvasId,values,opt){const c=document.getElementById(canvasId),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,w,h);const pad={l:40,r:12,t:12,b:34},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,max=opt.max,min=opt.min??0,range=max-min;x.strokeStyle="#213243";x.lineWidth=1;x.fillStyle="#71899a";x.font="10px system-ui";for(let k=0;k<=4;k++){const y=pad.t+ch*k/4;x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();const v=max-range*k/4;x.fillText(opt.format?opt.format(v):v.toFixed(0),4,y+3);}const gap=4,bw=(cw-gap*(values.length-1))/values.length;values.forEach((v,i)=>{const num=Number(v),valid=Number.isFinite(num),clamped=Math.max(min,Math.min(max,valid?num:min)),bh=(clamped-min)/range*ch,xx=pad.l+i*(bw+gap),yy=pad.t+ch-bh;x.fillStyle=opt.color||"#46d6d0";x.fillRect(xx,yy,bw,bh);x.fillStyle="#70889a";x.textAlign="center";x.fillText(String(i+1),xx+bw/2,h-12);});x.textAlign="left";}
+function redrawCharts(){const ids=[1,2,3,4,5,6,7,8,9,10,11,12];drawBars("positionChart",ids.map(i=>motors[i].position_deg),{min:0,max:360,color:"#5ba8ff",format:v=>v.toFixed(0)});drawBars("currentChart",ids.map(i=>motors[i].current_a),{min:0,max:3,color:"#b194ff",format:v=>v.toFixed(1)});drawBars("tempChart",ids.map(i=>motors[i].temperature_c),{min:20,max:80,color:"#ff9b57",format:v=>v.toFixed(0)});drawBars("voltageChart",ids.map(i=>motors[i].voltage_v),{min:6,max:12,color:"#52d18b",format:v=>v.toFixed(1)});}
+
+// Boot initialization
+init3D();
+redrawCharts();
+redrawIMUCharts();
+window.addEventListener("resize",()=>{redrawCharts();redrawIMUCharts();resize3D();});
+setInterval(()=>{for(let i=1;i<=12;i++)renderMotor(i);deriveSummary();renderIMU();if(lastAnyMessage&&Date.now()-lastAnyMessage>6000)setText("lastPacket",Math.round((Date.now()-lastAnyMessage)/1000)+" s ago");},1000);
+setTimeout(connectMQTT,600);
+</script>
+</body>
+</html>

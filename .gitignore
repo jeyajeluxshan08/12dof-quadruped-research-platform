@@ -1,0 +1,26 @@
+# Local credentials — NEVER publish
+**/secrets.h
+**/credentials.h
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+# Arduino and tool outputs
+build/
+.build/
+.pio/
+*.bin
+*.elf
+*.hex
+*.map
+# Machine and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+# Media exports, use curated release assets instead
+*.tmp
+*.bak

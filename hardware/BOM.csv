@@ -1,0 +1,14 @@
+category,item,quantity,unit,unit_cost_LKR,total_cost_LKR,supplier,purchase_date,notes
+Actuators,FEETECH STS3215 12 V servo,12,each,,,,,Check exact model/version and cost
+Controller,ESP32 development board,1,each,,,,,Verify exact board model
+Interface,FE-URT-1 serial-bus interface,1,each,,,,,Confirm physical connection and supply path
+Sensing,MPU-6050 IMU,1,each,,,,,Confirm specific module
+Power,LiPo battery,1,each,,,,,Record voltage capacity and brand
+Power,Servo regulator,,,,,,,",Record model rating and actual voltage"
+Power,5 V logic regulator,,,,,,,",Record model rating and actual voltage"
+Mechanical,3D printing filament,,g,,,,,Include failed prints if reporting procurement cost
+Mechanical,Bearings and link rods,,each,,,,,Record sizes and numbers
+Mechanical,Fasteners and inserts,,each,,,,,Record sizes and numbers
+Control,RC receiver and transmitter,,set,,,,,Record models
+Wiring,Wire connectors fuse and switch,,set,,,,,Record complete power distribution
+Display,128x64 LCD and wiring,,set,,,,,If installed on evaluated unit
