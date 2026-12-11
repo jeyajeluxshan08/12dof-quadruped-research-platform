@@ -1,8 +1,27 @@
+
 # 12-DOF Quadrupedal Robot Research Platform
 
-**Status:** Research prototype; documentation and reproducibility package in progress. **Not a finished autonomous robot.**
+**Final-Year Engineering Project | 2026**
 
-A locally fabricated, approximately 3 kg 12-DOF quadrupedal research platform described in TIDAC 2026 Paper 54, *Development and System Level Evaluation of a Locally Fabricated Twelve Degree of Freedom Quadrupedal Robot*.
+Robotics · Mechatronics · Embedded Systems · IoT
+
+A locally fabricated quadrupedal research prototype integrating 12 serial-bus actuators, ESP32-based motion control, modular mechanical design, and MQTT telemetry for experimental evaluation.
+
+![12-DOF Quadrupedal Robot Prototype](quadruped-prototype.jpg)
+
+### Project Highlights
+
+| Robot | Embedded Control | Telemetry | Modelling |
+|:---:|:---:|:---:|:---:|
+| 12 DOF | ESP32 | MQTT | MATLAB |
+| 12 STS3215 Servos | FE-URT-1 | MPU-6050 IMU | URDF (Preliminary) |
+
+**Demonstrated:** Standing, sitting, forward/backward walking, body sway and push-up motions.
+
+**Research status:** Prototype testing completed for selected motions; advanced navigation and ROS 2/Gazebo validation remain in progress.
+
+[Watch Robot Demonstration](experiments/Videos/quadruped_movement_demonstration.mp4) · [View Telemetry Dashboard](dashboard/telemetry-dashboard.html)
+
 
 ## Existing hardware and software
 
