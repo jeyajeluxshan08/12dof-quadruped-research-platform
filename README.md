@@ -7,7 +7,7 @@ Robotics · Mechatronics · Embedded Systems · IoT
 
 A locally fabricated quadrupedal research prototype integrating 12 serial-bus actuators, ESP32-based motion control, modular mechanical design, and MQTT telemetry for experimental evaluation.
 
-![12-DOF Quadrupedal Robot Prototype](quadruped-prototype.jpg)
+![12-DOF Quadrupedal Robot Prototype](quadruped-prototype.png)
 
 ### Project Highlights
 
